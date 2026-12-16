@@ -60,11 +60,103 @@
 <script>
 const $=id=>document.getElementById(id);const base={name:'IDELUX Showroom',brand:'IDELUX',theme:'IDELUX es una empresa y tienda de tecnología innovadora para eventos. Presenta experiencias con pantallas LED, fotografía con IA, robots y tecnología de vanguardia. Invita a crear recuerdos digitales futuristas.',greeting:'¡Hola! Soy Luxi de IDELUX. ¿Te gustaría crear un recuerdo tecnológico increíble?',basePrompt:'Fotografía premium inspirada en tecnología para eventos, detalles futuristas turquesa, excelente iluminación, conservar el rostro y las personas.',robotStyle:'robot',enableAudio:true,enableProjection:false,projectionChannel:'',eventLogo:'',welcomeTheme:'elegant',welcomeTitle:'Tu momento. Tu foto.',welcomeSubtitle:'Llévate un recuerdo especial',printerName:'DNP RX1',printOrientation:'portrait',enableQr:true,enablePrint:true,enableFrame:false,frameData:'',manualPrompt:'',references:[],enableSubprompts:true,aiOptionCount:3,aiOptions:[{icon:'⚡',label:'Superhéroe',prompt:'Convierte la fotografía en una figura de acción de superhéroe dentro de un empaque premium.'},{icon:'🤖',label:'Futurista',prompt:'Transforma la foto con tecnología futurista, luces neón y estética cinematográfica.'},{icon:'✨',label:'Revista',prompt:'Crea una fotografía editorial premium tipo revista de moda.'}]};
 let profiles=JSON.parse(localStorage.getItem('ideluxEvents')||'null')||{'IDELUX Showroom':base},current=localStorage.getItem('ideluxCurrent')||'IDELUX Showroom',config=profiles[current]||base;let voicePhotoPrompt='',voicePhotoActive=false;let pc,channel,mic,cam,original='',generated='',finalPhoto='',busy=false,capturing=false,voiceAudio;
-let pendingRefs=(config.references||[]).slice();let pendingFrame=config.frameData||'';function renderFramePreview(src){pendingFrame=src;const box=$('framePreview');box.innerHTML='';if(src){const img=document.createElement('img');img.src=src;img.style='width:100%;height:auto;background:#183943';box.appendChild(img)}}function clearPhotoFrame(){renderFramePreview('')}function renderRefs(refs){pendingRefs=refs.slice();const box=$('refGallery');box.innerHTML='';pendingRefs.forEach((s,i)=>{const img=document.createElement('img');img.src=s;img.style.cssText='width:72px;height:72px;object-fit:cover;border-radius:9px';img.alt='Referencia '+(i+1);box.appendChild(img)})}function clearRefs(){renderRefs([])}function refFileToData(f){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const c=document.createElement('canvas');const scale=Math.min(1,640/Math.max(image.width,image.height));c.width=Math.round(image.width*scale);c.height=Math.round(image.height*scale);c.getContext('2d').drawImage(image,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.75))};image.onerror=reject;image.src=reader.result};reader.onerror=reject;reader.readAsDataURL(f)})}document.addEventListener('DOMContentLoaded',()=>{$('refFiles').addEventListener('change',async e=>{try{const incoming=await Promise.all([...e.target.files].slice(0,3).map(refFileToData));renderRefs([...pendingRefs,...incoming].slice(0,3))}catch(err){alert('No se pudo cargar la referencia: '+err.message)}e.target.value=''})});function optionsOf(v){const b=[{icon:'⚡',label:'Superhéroe',prompt:'Convierte la fotografía en figura de acción de superhéroe en empaque premium.'},{icon:'🤖',label:'Futurista',prompt:'Transforma la fotografía en una escena futurista cinematográfica.'},{icon:'✨',label:'Revista',prompt:'Convierte la foto en una editorial elegante tipo revista.'}];return b.map((d,i)=>Object.assign({},d,(v?.aiOptions||[])[i]||{}))}
-function renderOptionSettings(v){let n=Math.max(1,Math.min(3,Number($('aiOptionCount').value)||3));const opts=optionsOf(v);const target=$('aiOptionSettings');target.innerHTML='';for(let i=0;i<n;i++){const wrap=document.createElement('div');wrap.style='padding:12px;border:1px solid #386877;border-radius:12px;margin:12px 0';const h=document.createElement('h4');h.textContent='Opción '+(i+1);wrap.appendChild(h);for(const [name,title,value] of [['icon','Icono',opts[i].icon],['label','Nombre del botón',opts[i].label],['prompt','Prompt de transformación',opts[i].prompt]]){const l=document.createElement('label');l.textContent=title;wrap.appendChild(l);const input=document.createElement(name==='prompt'?'textarea':'input');input.id='aiOption_'+i+'_'+name;input.value=value;input.maxLength=name==='prompt'?2000:name==='icon'?10:40;wrap.appendChild(input)}target.appendChild(wrap)}}
-function configuredOptions(){const n=Math.max(1,Math.min(3,Number($('aiOptionCount').value)||3));return Array.from({length:n},(_,i)=>({icon:$('aiOption_'+i+'_icon').value.trim()||'✨',label:$('aiOption_'+i+'_label').value.trim()||'Opción '+(i+1),prompt:$('aiOption_'+i+'_prompt').value.trim()}))}
-function showChoices(){const box=$('aiChoices');box.classList.toggle('hidden',!original||config.enableSubprompts===false);const target=$('aiChoiceButtons');target.innerHTML='';optionsOf(config).slice(0,Math.max(1,Math.min(3,Number(config.aiOptionCount)||3))).forEach(opt=>{const btn=document.createElement('button');btn.textContent=(opt.icon||'✨')+' '+opt.label;btn.onclick=()=>generateImage(opt.prompt,opt.label);target.appendChild(btn)})}
-document.addEventListener('DOMContentLoaded',()=>{$('aiOptionCount').addEventListener('change',()=>{const opts=Array.from($('aiOptionSettings').children).map((_,i)=>({icon:$('aiOption_'+i+'_icon')?.value,label:$('aiOption_'+i+'_label')?.value,prompt:$('aiOption_'+i+'_prompt')?.value}));renderOptionSettings({aiOptions:opts})})});
+let pendingRefs=(config.references||[]).slice();let pendingFrame=config.frameData||'';function renderFramePreview(src){pendingFrame=src;const box=$('framePreview');box.innerHTML='';if(src){const img=document.createElement('img');img.src=src;img.style='width:100%;height:auto;background:#183943';box.appendChild(img)}}function clearPhotoFrame(){renderFramePreview('')}function renderRefs(refs){pendingRefs=refs.slice();const box=$('refGallery');box.innerHTML='';pendingRefs.forEach((s,i)=>{const img=document.createElement('img');img.src=s;img.style.cssText='width:72px;height:72px;object-fit:cover;border-radius:9px';img.alt='Referencia '+(i+1);box.appendChild(img)})}function clearRefs(){renderRefs([])}function refFileToData(f, maxLength=Infinity){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const c=document.createElement('canvas');const scale=Math.min(1,640/Math.max(image.width,image.height));c.width=Math.round(image.width*scale);c.height=Math.round(image.height*scale);c.getContext('2d').drawImage(image,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.75);
+while(data.length>maxLength){
+ const smaller=document.createElement('canvas');
+ smaller.width=Math.max(1,Math.floor(c.width*.75));
+ smaller.height=Math.max(1,Math.floor(c.height*.75));
+ smaller.getContext('2d').drawImage(c,0,0,smaller.width,smaller.height);
+ c.width=smaller.width;
+ c.height=smaller.height;
+ c.getContext('2d').drawImage(smaller,0,0);
+ data=c.toDataURL('image/jpeg',.75);
+}
+resolve(data)};image.onerror=reject;image.src=reader.result};reader.onerror=reject;reader.readAsDataURL(f)})}document.addEventListener('DOMContentLoaded',()=>{$('refFiles').addEventListener('change',async e=>{try{const incoming=await Promise.all([...e.target.files].slice(0,3).map(refFileToData));renderRefs([...pendingRefs,...incoming].slice(0,3))}catch(err){alert('No se pudo cargar la referencia: '+err.message)}e.target.value=''})});function optionsOf(v){const b=[{icon:'⚡',label:'Superhéroe',prompt:'Convierte la fotografía en figura de acción de superhéroe en empaque premium.'},{icon:'🤖',label:'Futurista',prompt:'Transforma la fotografía en una escena futurista cinematográfica.'},{icon:'✨',label:'Revista',prompt:'Convierte la foto en una editorial elegante tipo revista.'}];return b.map((d,i)=>Object.assign({},d,(v?.aiOptions||[])[i]||{}))}
+function renderOptionSettings(profile){
+ const target=$('aiOptionSettings');
+ target.innerHTML='';
+ optionsOf(profile).forEach((option,index)=>{
+  const wrap=document.createElement('div');
+  wrap.style='padding:12px;border:1px solid #386877;border-radius:12px;margin:12px 0';
+  const heading=document.createElement('h4');
+  heading.textContent='Opción '+(index+1);
+  wrap.appendChild(heading);
+  const prefix='aiOption_'+index+'_';
+  for(const [name,title,limit] of [['icon','Icono',10],['label','Nombre del botón',40],['prompt','Prompt de transformación',2000]]){
+   const label=document.createElement('label');
+   label.htmlFor=prefix+name;
+   label.textContent=title;
+   const field=document.createElement(name==='prompt'?'textarea':'input');
+   field.id=label.htmlFor;
+   field.value=option[name];
+   field.maxLength=limit;
+   wrap.append(label,field);
+  }
+
+  const label=document.createElement('label');
+  label.htmlFor=prefix+'referenceFile';
+  label.textContent='Imagen de referencia del subprompt';
+  const fileInput=document.createElement('input');
+  fileInput.id=label.htmlFor;
+  fileInput.type='file';
+  fileInput.accept='image/png,image/jpeg,image/webp';
+  const preview=document.createElement('img');
+  preview.id=prefix+'reference';
+  preview.alt='Referencia del subprompt '+(index+1);
+  preview.style='display:block;width:72px;height:72px;object-fit:cover;border-radius:9px;margin:8px 0';
+  const remove=document.createElement('button');
+  remove.type='button';
+  remove.textContent='Quitar imagen';
+  const setReference=data=>{
+   preview.dataset.image=data;
+   if(data)preview.src=data;
+   else preview.removeAttribute('src');
+   preview.classList.toggle('hidden',!data);
+   remove.classList.toggle('hidden',!data);
+  };
+  setReference(option.referenceImage||'');
+  remove.onclick=()=>setReference('');
+  fileInput.addEventListener('change',async ()=>{
+   const file=fileInput.files[0];
+   if(!file)return;
+   fileInput.disabled=true;
+   remove.disabled=true;
+   try{
+    setReference(await refFileToData(file,100000));
+   }catch{
+    alert('No se pudo cargar la imagen. Selecciona un archivo PNG, JPG o WebP.');
+   }finally{
+    fileInput.value='';
+    fileInput.disabled=false;
+    remove.disabled=false;
+   }
+  });
+  wrap.append(label,fileInput,preview,remove);
+  target.appendChild(wrap);
+ });
+ updateVisibleOptions();
+}
+function updateVisibleOptions(){
+ const count=Number($('aiOptionCount').value)||3;
+ Array.from($('aiOptionSettings').children).forEach((option,index)=>{
+  option.classList.toggle('hidden',index>=count);
+ });
+}
+function configuredOptions(){
+ return Array.from($('aiOptionSettings').children,(_,index)=>{
+  const prefix='aiOption_'+index+'_';
+  return {
+   icon:$(prefix+'icon').value.trim()||'✨',
+   label:$(prefix+'label').value.trim()||'Opción '+(index+1),
+   prompt:$(prefix+'prompt').value.trim(),
+   referenceImage:$(prefix+'reference').dataset.image
+  };
+ });
+}
+function showChoices(){const box=$('aiChoices');box.classList.toggle('hidden',!original||config.enableSubprompts===false);const target=$('aiChoiceButtons');target.innerHTML='';optionsOf(config).slice(0,Math.max(1,Math.min(3,Number(config.aiOptionCount)||3))).forEach(opt=>{const btn=document.createElement('button');btn.textContent=(opt.icon||'✨')+' '+opt.label;btn.onclick=()=>generateImage(opt.prompt,opt.label,opt.referenceImage);target.appendChild(btn)})}
+document.addEventListener('DOMContentLoaded',()=>{
+ $('aiOptionCount').addEventListener('change',updateVisibleOptions);
+});
 function renderHomeButtons(){
  const holder=$('homeOptions');holder.innerHTML='';
  const btn=document.createElement('button');btn.textContent='📷 '+(config.enableAudio===false?'COMENZAR':'Tomar foto');btn.onclick=()=>openCamera('');holder.appendChild(btn);
@@ -158,7 +250,7 @@ function refreshProfileSelector(){let sel=$('profile');sel.innerHTML='';Object.k
 let pendingEventLogo='';function renderEventLogoPreview(src){pendingEventLogo=src||'';const area=$('logoPreview');area.innerHTML='';if(src){const im=document.createElement('img');im.src=src;area.appendChild(im)}}function clearEventLogo(){renderEventLogoPreview('')}function fields(v){$('eventName').value=v.name;$('brand').value=v.brand;$('theme').value=v.theme;$('greeting').value=v.greeting;$('basePrompt').value=v.basePrompt;$('robotStyle').value=v.robotStyle||'robot';$('enableAudio').checked=v.enableAudio!==false;$('enableProjection').checked=v.enableProjection===true;$('projectionSettings').classList.toggle('hidden',v.enableProjection!==true);renderEventLogoPreview(v.eventLogo||'');$('welcomeTheme').value=v.welcomeTheme||'elegant';$('welcomeTitle').value=v.welcomeTitle||'Tu momento. Tu foto.';$('welcomeSubtitle').value=v.welcomeSubtitle||'Llévate un recuerdo especial';$('enableSubprompts').checked=v.enableSubprompts!==false;$('subpromptSettings').classList.toggle('hidden',v.enableSubprompts===false);$('aiOptionCount').value=String(v.aiOptionCount||3);renderOptionSettings(v);$('printerName').value=v.printerName||'DNP RX1';$('printOrientation').value=v.printOrientation||'portrait';$('enableQr').checked=v.enableQr!==false;$('enablePrint').checked=v.enablePrint!==false;$('enableFrame').checked=v.enableFrame===true;$('frameSettings').classList.toggle('hidden',v.enableFrame!==true);renderFramePreview(v.frameData||'');$('cameraRotationSetting').value=String(cameraRotation);$('manualPrompt').value=v.manualPrompt||'';renderRefs(v.references||[])}
 function openSettings(){refreshProfileSelector();fields(config);$('settingsPanel').classList.add('active')}
 function loadProfile(){current=$('profile').value;config=profiles[current];fields(config);localStorage.setItem('ideluxCurrent',current);renderHomeButtons()}
-async function saveProfile(){const obj={name:$('eventName').value.trim()||'Nuevo evento',brand:$('brand').value.trim(),theme:$('theme').value.trim(),greeting:$('greeting').value.trim(),basePrompt:$('basePrompt').value.trim(),robotStyle:$('robotStyle').value,enableAudio:$('enableAudio').checked,enableProjection:$('enableProjection').checked,projectionChannel:($('enableProjection').checked?ensureProjectionChannel():config.projectionChannel||''),eventLogo:pendingEventLogo,welcomeTheme:$('welcomeTheme').value,welcomeTitle:$('welcomeTitle').value.trim(),welcomeSubtitle:$('welcomeSubtitle').value.trim(),enableSubprompts:$('enableSubprompts').checked,aiOptionCount:Number($('aiOptionCount').value),aiOptions:configuredOptions(),printerName:$('printerName').value.trim(),printOrientation:$('printOrientation').value,enableQr:$('enableQr').checked,enablePrint:$('enablePrint').checked,enableFrame:$('enableFrame').checked,frameData:pendingFrame,manualPrompt:$('manualPrompt').value.trim(),references:pendingRefs};if(current!==obj.name)delete profiles[current];current=obj.name;config=obj;profiles[current]=obj;localStorage.setItem('ideluxEvents',JSON.stringify(profiles));localStorage.setItem('ideluxCurrent',current);const unsynced=JSON.parse(localStorage.getItem('ideluxPendingProfiles')||'{}');unsynced[current]=obj;localStorage.setItem('ideluxPendingProfiles',JSON.stringify(unsynced));refreshProfileSelector();renderHomeButtons();$('settingsPanel').classList.remove('active');try{const pin=$('adminPin').value;const response=await fetch('/api/events',{method:'PUT',headers:{'Content-Type':'application/json','x-admin-pin':pin},body:JSON.stringify({name:current,event:obj})});const d=await response.json();if(!response.ok)throw Error(d.error||'No se pudo guardar');const remain=JSON.parse(localStorage.getItem('ideluxPendingProfiles')||'{}');delete remain[current];localStorage.setItem('ideluxPendingProfiles',JSON.stringify(remain));remoteEventNames.add(current);updateSyncUI();$('status').textContent='✓ Evento «'+current+'» sincronizado correctamente. Ya puedes abrirlo en otro PC.';$('syncStatus').textContent='✓ '+current+' guardado en el servidor. Los otros equipos pueden pulsar Traer eventos del servidor.';return}catch(e){$('status').textContent='Guardado solo en este PC. Sin sincronización: '+e.message;$('syncStatus').textContent='Atención: '+e.message}}
+async function saveProfile(){if($('aiOptionSettings').querySelector('input[type=file]:disabled')){alert('Espera a que termine de cargar la imagen antes de guardar.');return}const obj={name:$('eventName').value.trim()||'Nuevo evento',brand:$('brand').value.trim(),theme:$('theme').value.trim(),greeting:$('greeting').value.trim(),basePrompt:$('basePrompt').value.trim(),robotStyle:$('robotStyle').value,enableAudio:$('enableAudio').checked,enableProjection:$('enableProjection').checked,projectionChannel:($('enableProjection').checked?ensureProjectionChannel():config.projectionChannel||''),eventLogo:pendingEventLogo,welcomeTheme:$('welcomeTheme').value,welcomeTitle:$('welcomeTitle').value.trim(),welcomeSubtitle:$('welcomeSubtitle').value.trim(),enableSubprompts:$('enableSubprompts').checked,aiOptionCount:Number($('aiOptionCount').value),aiOptions:configuredOptions(),printerName:$('printerName').value.trim(),printOrientation:$('printOrientation').value,enableQr:$('enableQr').checked,enablePrint:$('enablePrint').checked,enableFrame:$('enableFrame').checked,frameData:pendingFrame,manualPrompt:$('manualPrompt').value.trim(),references:pendingRefs};if(current!==obj.name)delete profiles[current];current=obj.name;config=obj;profiles[current]=obj;localStorage.setItem('ideluxEvents',JSON.stringify(profiles));localStorage.setItem('ideluxCurrent',current);const unsynced=JSON.parse(localStorage.getItem('ideluxPendingProfiles')||'{}');unsynced[current]=obj;localStorage.setItem('ideluxPendingProfiles',JSON.stringify(unsynced));refreshProfileSelector();renderHomeButtons();$('settingsPanel').classList.remove('active');try{const pin=$('adminPin').value;const response=await fetch('/api/events',{method:'PUT',headers:{'Content-Type':'application/json','x-admin-pin':pin},body:JSON.stringify({name:current,event:obj})});const d=await response.json();if(!response.ok)throw Error(d.error||'No se pudo guardar');const remain=JSON.parse(localStorage.getItem('ideluxPendingProfiles')||'{}');delete remain[current];localStorage.setItem('ideluxPendingProfiles',JSON.stringify(remain));remoteEventNames.add(current);updateSyncUI();$('status').textContent='✓ Evento «'+current+'» sincronizado correctamente. Ya puedes abrirlo en otro PC.';$('syncStatus').textContent='✓ '+current+' guardado en el servidor. Los otros equipos pueden pulsar Traer eventos del servidor.';return}catch(e){$('status').textContent='Guardado solo en este PC. Sin sincronización: '+e.message;$('syncStatus').textContent='Atención: '+e.message}}
 function newProfile(){config={...base,name:'Nuevo evento',brand:'',theme:'',greeting:'',basePrompt:'',projectionChannel:''};fields(config);current='';$('profile').value=''}
 function eventContext(){return [config.brand,config.theme,config.greeting].filter(Boolean).join(' / ')}
 function send(e){if(channel?.readyState==='open')channel.send(JSON.stringify(e))}
@@ -195,7 +287,11 @@ function showImage(which){$('video').classList.add('hidden');$('cameraPreview').
 function updateShare(){const ready=!!(generated||original);$('sharePanel').classList.toggle('hidden',!ready);$('qrBtn').disabled=!config.enableQr;$('qrBtn').classList.toggle('hidden',config.enableQr===false);$('printBtn').classList.toggle('hidden',config.enablePrint===false);$('qrOutput').classList.add('hidden')}
 function resetPhoto(){$('aiChoices').classList.add('hidden');$('sharePanel').classList.add('hidden');$('preview').classList.add('hidden');$('result').classList.add('hidden');$('video').classList.remove('hidden');$('cameraPreview').classList.remove('hidden');$('editBtn').disabled=true;$('saveBtn').disabled=true;$('photoTabs').classList.add('hidden')}
 function askSafe(text){if(channel?.readyState==='open'&&!capturing&&!busy)ask(text)}
-async function generateImage(optionPrompt='',optionLabel=''){if(config.enableSubprompts===false){optionPrompt='';optionLabel='';}if(!original){setPhotoStatus('Primero toma una foto');return}if(busy)return;busy=true;$('editBtn').disabled=true;Array.from($('aiChoiceButtons').children).forEach(b=>b.disabled=true);generated='';finalPhoto='';$('finalTab').disabled=true;showImage('original');setPhotoStatus('Creando tu recuerdo con IA… puede tardar unos segundos.',true);try{const spoken=(voicePhotoActive&&config.enableAudio!==false?voicePhotoPrompt:'').trim();const prompt=spoken?[
+function photoReferences(optionReference){
+ const eventReferences=config.references||[];
+ return optionReference?[optionReference,...eventReferences.slice(0,2)]:eventReferences;
+}
+async function generateImage(optionPrompt='',optionLabel='',optionReference=''){if(config.enableSubprompts===false){optionPrompt='';optionLabel='';optionReference='';}if(!original){setPhotoStatus('Primero toma una foto');return}if(busy)return;busy=true;$('editBtn').disabled=true;Array.from($('aiChoiceButtons').children).forEach(b=>b.disabled=true);generated='';finalPhoto='';$('finalTab').disabled=true;showImage('original');setPhotoStatus('Creando tu recuerdo con IA… puede tardar unos segundos.',true);try{const spoken=(voicePhotoActive&&config.enableAudio!==false?voicePhotoPrompt:'').trim();const prompt=spoken?[
 'REGLA PRIORITARIA: Preserva la identidad facial y cantidad de personas de la foto original.',
 'PETICIÓN EXPRESA DEL VISITANTE MEDIANTE VOZ (OBLIGATORIA Y PRIORITARIA SOBRE ESTILOS PREDEFINIDOS): '+spoken,
 'Aplica de manera visible todos los cambios solicitados por voz. Si pide cambiar el fondo por un lugar concreto, reemplaza el fondo completo por ese lugar reconocible. Si menciona una ubicación ambigua, usa la interpretación más probable. No conserves el escenario anterior cuando solicitó reemplazarlo.',
@@ -210,7 +306,9 @@ async function generateImage(optionPrompt='',optionLabel=''){if(config.enableSub
 'VARIANTE ESPECÍFICA OBLIGATORIA: '+(optionPrompt||'Sin variante adicional'),
 'Aplica los requisitos visuales de la variante, conservando rostros e identidad.',
 'DETALLES OPCIONALES: '+(optionPrompt?'':($('photoPrompt').value||config.manualPrompt||''))
-].join('\n\n');const response=await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:original,prompt,references:config.references||[]})});const data=await response.json();if(!response.ok)throw Error(data.error||'La generación no se pudo completar');if(!data.image?.startsWith('data:image/'))throw Error('El servidor no devolvió una imagen');await new Promise((resolve,reject)=>{const check=new Image();check.onload=resolve;check.onerror=()=>reject(Error('La foto generada no pudo cargarse'));check.src=data.image});generated=data.image;finalPhoto=await withFrame(generated);void writeLocalPhoto(finalPhoto,'IA');$('result').src=finalPhoto;$('finalTab').disabled=false;showImage('final');setPhotoStatus('¡Tu fotografía final con IA está lista!');updateShare();postProjection();speak('¡Tu recuerdo con inteligencia artificial está listo!');/* Evitar cancelar una locución de voz en curso */}catch(e){setPhotoStatus('No se pudo generar la foto con IA: '+e.message+' Puedes guardar la foto original o volver a intentar.')}finally{busy=false;$('editBtn').disabled=false;Array.from($('aiChoiceButtons').children).forEach(b=>b.disabled=false)}}
+].join('\n\n');
+const referenceGuidance=optionReference?' La primera imagen de referencia después de la foto original corresponde al subprompt elegido. Úsala como guía principal para el vestuario, la composición y el estilo de esa variante.':'';
+const response=await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:original,prompt:prompt+referenceGuidance,references:photoReferences(optionReference)})});const data=await response.json();if(!response.ok)throw Error(data.error||'La generación no se pudo completar');if(!data.image?.startsWith('data:image/'))throw Error('El servidor no devolvió una imagen');await new Promise((resolve,reject)=>{const check=new Image();check.onload=resolve;check.onerror=()=>reject(Error('La foto generada no pudo cargarse'));check.src=data.image});generated=data.image;finalPhoto=await withFrame(generated);void writeLocalPhoto(finalPhoto,'IA');$('result').src=finalPhoto;$('finalTab').disabled=false;showImage('final');setPhotoStatus('¡Tu fotografía final con IA está lista!');updateShare();postProjection();speak('¡Tu recuerdo con inteligencia artificial está listo!');/* Evitar cancelar una locución de voz en curso */}catch(e){setPhotoStatus('No se pudo generar la foto con IA: '+e.message+' Puedes guardar la foto original o volver a intentar.')}finally{busy=false;$('editBtn').disabled=false;Array.from($('aiChoiceButtons').children).forEach(b=>b.disabled=false)}}
 async function makeQR(){if(!config.enableQr)return;const photo=finalPhoto||generated||original;if(!photo)return;const btn=$('qrBtn');btn.disabled=true;$('qrOutput').classList.remove('hidden');$('qrImage').classList.add('hidden');$('photoLink').classList.add('hidden');$('qrStatus').textContent='Preparando un enlace seguro de descarga…';try{const r=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:photo})});const d=await r.json();if(!r.ok)throw Error(d.error||'No fue posible publicar la foto');const url=d.url;$('qrImage').src='https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(url);$('qrImage').classList.remove('hidden');$('photoLink').href=url;$('photoLink').classList.remove('hidden');$('qrStatus').textContent='Escanea el QR con tu celular para abrir la foto.'}catch(e){$('qrStatus').textContent='QR no disponible: '+e.message}finally{btn.disabled=false}}
 async function withFrame(photo){if(!config.enableFrame||!config.frameData)return photo;const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});const [baseImage,frameImage]=await Promise.all([load(photo),load(config.frameData)]);const landscape=config.printOrientation==='landscape';const w=landscape?1800:1200,h=landscape?1200:1800;const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const scale=Math.max(w/baseImage.width,h/baseImage.height);const sw=w/scale,sh=h/scale;ctx.drawImage(baseImage,(baseImage.width-sw)/2,(baseImage.height-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(frameImage,0,0,w,h);return c.toDataURL('image/jpeg',.94)}
 async function printPhoto(){

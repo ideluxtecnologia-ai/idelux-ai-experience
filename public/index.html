@@ -364,26 +364,39 @@ async function syncEvents(){
  }catch(e){$('syncStatus').textContent='Error de sincronización: '+e.message}
 }
 async function uploadMissingEvents(){
- const pin=$('adminPin').value;
+ const pin=$('adminPin').value.trim();
  if(!pin){$('syncStatus').textContent='Ingresa el PIN administrativo para subir los eventos.';return}
- const button=$('uploadMissingEventsBtn');button.disabled=true;
+ const button=$('uploadMissingEventsBtn');
+ if(button.disabled)return;
+ button.disabled=true;
+ $('syncStatus').textContent='Subiendo eventos al servidor…';
  try{
   const remote=await fetchRemoteEvents();remoteEventNames=new Set(Object.keys(remote));
   const pending=readPendingProfiles();
   const names=[...new Set([...missingEventNames(),...Object.keys(pending)])];
   if(!names.length){updateSyncUI();return}
-  let completed=0;const failures=[];
+  const uploaded=[];const failures=[];
   for(const name of names){
    const event=pending[name]||profiles[name];if(!event)continue;
    try{
-    const resp=await fetch('/api/events',{method:'PUT',headers:{'Content-Type':'application/json','x-admin-pin':pin},body:JSON.stringify({name,event})});
+    const resp=await fetch('/api/events',{method:'PUT',headers:{'Content-Type':'application/json','x-admin-pin':pin},body:JSON.stringify({name,event}),signal:AbortSignal.timeout(15000)});
     const d=await resp.json();if(!resp.ok)throw Error(d.error||'No se pudo guardar');
-    completed++;delete pending[name];remoteEventNames.add(name);
+    uploaded.push(name);remoteEventNames.add(name);
    }catch(e){failures.push(name+': '+e.message)}
   }
-  localStorage.setItem('ideluxPendingProfiles',JSON.stringify(pending));
+  let cleanupFailed=false;
+  if(uploaded.length){
+   // Keep lightweight markers and legacy drafts in their existing format.
+   const queue=readSavedProfiles('ideluxPendingProfiles');
+   for(const name of uploaded)delete queue[name];
+   try{savePendingProfiles(queue)}catch{cleanupFailed=true}
+  }
   updateSyncUI();
-  $('syncStatus').textContent='Se sincronizaron '+completed+' eventos.'+(failures.length?' Pendientes: '+failures.join('; '):' Ya puedes abrirlos en otro PC.');
+  $('syncStatus').textContent=[
+   uploaded.length?'Guardados en el servidor: '+uploaded.join(', ')+'.':'Ningún evento se guardó en el servidor.',
+   failures.length?'Pendientes: '+failures.join(' | '):'',
+   cleanupFailed?'El navegador está lleno y no pudo limpiar el registro local. La subida confirmada sigue disponible en otros equipos.':''
+  ].filter(Boolean).join(' ');
  }catch(e){$('syncStatus').textContent='No se pudo sincronizar: '+e.message}finally{button.disabled=false}
 }
 $('enableFrame').addEventListener('change',()=>{$('frameSettings').classList.toggle('hidden',!$('enableFrame').checked)});$('frameFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;if(file.type!=='image/png'){alert('El marco debe ser PNG');return}const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const c=document.createElement('canvas');const scale=Math.min(1,1200/Math.max(image.width,image.height));c.width=Math.round(image.width*scale);c.height=Math.round(image.height*scale);c.getContext('2d').drawImage(image,0,0,c.width,c.height);renderFramePreview(c.toDataURL('image/png'))};image.src=reader.result};reader.readAsDataURL(file);e.target.value=''});function ensureProjectionChannel(){if(config.projectionChannel&&/^[a-f0-9]{32}$/.test(config.projectionChannel))return config.projectionChannel;const a=new Uint8Array(16);crypto.getRandomValues(a);const code=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');config.projectionChannel=code;return code}

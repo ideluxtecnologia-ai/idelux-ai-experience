@@ -187,7 +187,27 @@ function readSavedProfiles(key,fallback={}){
  }catch{}
  return fallback;
 }
-let profiles=readSavedProfiles('ideluxEvents',{'IDELUX Showroom':base});
+function updateFiestas80Styles(profiles){
+ const event=profiles['Fiestas 80'];
+ if(!Array.isArray(event?.aiOptions))return profiles;
+ const themes={
+  'volver al futuro':{
+   previous:/Marty McFly|Emmett Brown/i,
+   prompt:'Retrato grupal cinematográfico en un estacionamiento nocturno de los años 80. Los invitados originales posan junto a un automóvil futurista plateado con puertas elevadas, diseñado como una máquina del tiempo. Añade luces eléctricas azules, vapor ligero, destellos y reflejos sobre el pavimento. Conserva la cantidad de invitados, sus rostros, sus rasgos y su vestimenta original. Los invitados son las únicas personas visibles.'
+  },
+  thriller:{
+   previous:/Michael Jackson/i,
+   prompt:'Retrato grupal cinematográfico de baile ochentero en una calle nocturna con edificios antiguos, pavimento húmedo, faroles cálidos, niebla ligera y contraluz azul. Los invitados originales posan como un equipo de baile, con energía y gestos teatrales. Conserva sus rostros, rasgos, vestimenta y cantidad de personas. Los invitados son las únicas personas visibles.'
+  }
+ };
+ const aiOptions=event.aiOptions.map(option=>{
+  const theme=themes[option?.label?.trim().toLowerCase()];
+  if(!theme?.previous?.test(option.prompt||''))return option;
+  return {...option,prompt:theme.prompt,referenceImage:''};
+ });
+ return {...profiles,'Fiestas 80':{...event,aiOptions}};
+}
+let profiles=updateFiestas80Styles(readSavedProfiles('ideluxEvents',{'IDELUX Showroom':base}));
 let current=readPreference('ideluxCurrent')||'IDELUX Showroom';
 let config=profiles[current]||base;let voicePhotoPrompt='',voicePhotoActive=false;let pc,channel,mic,cam,original='',generated='',finalPhoto='',busy=false,capturing=false,voiceAudio;
 let pendingRefs=(config.references||[]).slice();let pendingFrame=config.frameData||'';function renderFramePreview(src){pendingFrame=src;const box=$('framePreview');box.innerHTML='';if(src){const img=document.createElement('img');img.src=src;img.style='width:100%;height:auto;background:#183943';box.appendChild(img)}}function clearPhotoFrame(){renderFramePreview('')}function renderRefs(refs){pendingRefs=refs.slice();const box=$('refGallery');box.innerHTML='';pendingRefs.forEach((s,i)=>{const img=document.createElement('img');img.src=s;img.style.cssText='width:72px;height:72px;object-fit:cover;border-radius:9px';img.alt='Referencia '+(i+1);box.appendChild(img)})}function clearRefs(){renderRefs([])}function refFileToData(f, maxLength=Infinity){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const image=new Image();image.onload=()=>{const c=document.createElement('canvas');const scale=Math.min(1,640/Math.max(image.width,image.height));c.width=Math.round(image.width*scale);c.height=Math.round(image.height*scale);c.getContext('2d').drawImage(image,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.75);
@@ -323,7 +343,7 @@ async function syncEvents(){
   remoteEventNames=new Set(Object.keys(remote));
   const local=readSavedProfiles('ideluxEvents');
   const pending=readPendingProfiles();
-  const merged={...local,...remote,...pending};
+  const merged=updateFiestas80Styles({...local,...remote,...pending});
   // Nunca borrar los eventos locales; mantener explícitamente las ediciones pendientes.
   profiles=merged;
   const selected=localStorage.getItem('ideluxCurrent');

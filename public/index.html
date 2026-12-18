@@ -726,8 +726,7 @@ async function generateImage(optionPrompt='',optionLabel='',optionReference=''){
 'Aplica los requisitos visuales de la variante, conservando rostros e identidad.',
 'DETALLES OPCIONALES: '+(optionPrompt?'':($('photoPrompt').value||config.manualPrompt||''))
 ].join('\n\n');
-const preserveGuestOutfits=config.name==='Fiestas 80'&&
- ['volver al futuro','thriller'].includes(optionLabel.trim().toLowerCase());
+const preserveGuestOutfits=config.name==='Fiestas 80'&&optionLabel.trim().toLowerCase()==='volver al futuro';
 const referenceGuidance=preserveGuestOutfits&&optionReference
  ?' La referencia de esta variante manda en el escenario, la luz, la composición y el diseño de los personajes laterales. La fotografía original manda en la identidad y la ropa de los invitados del centro.'
  :optionReference?' La primera imagen de referencia después de la foto original corresponde al subprompt elegido. Úsala como guía principal para el vestuario, la composición y el estilo de esa variante.':'';

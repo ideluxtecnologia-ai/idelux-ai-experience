@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'Falta OPENAI_API_KEY' });
 
-  const { image, prompt, references = [] } = req.body || {};
+  const { image, prompt, references = [], preserveGuestOutfits = false } = req.body || {};
   if (
     typeof image !== 'string' || !image.startsWith('data:image/jpeg;base64,') ||
     image.length > 9000000 || typeof prompt !== 'string' || !prompt.trim() ||
@@ -38,7 +38,14 @@ module.exports = async (req, res) => {
       form.append('image[]', new Blob([bytes], { type: mime }), `ref${index}.${extension}`);
     }
 
-    form.set('prompt', 'REGLA UNIVERSAL NO NEGOCIABLE: Usa la primera imagen como referencia única de identidad para conservar los rostros originales de todas las personas: ojos, nariz, boca, barba, lentes, tono de piel y rasgos distintivos. No inventes, intercambies, dupliques ni fusiones identidades. Mantén la cantidad de personas. Las fotos adicionales son únicamente referencias de vestuario, empaque y diseño, nunca fuentes de rostro.\nINSTRUCCIONES DE COMPOSICIÓN: El PROMPT PRINCIPAL DEL EVENTO define el universo visual, marca, escenario y estilo global. La VARIANTE SELECCIONADA especifica requisitos obligatorios de silueta, cuerpo, vestuario, personaje y pose dentro de ese universo; aplícalos en el resultado, incluso si la fotografía original tenía otra vestimenta o silueta. Ejemplo: una variante femenina requiere cuerpo, traje y silueta femeninos, pero CONSERVA el rostro original de la persona, sin feminizarlo artificialmente. Un prompt secundario nunca puede anular la identidad facial. No dupliques a una persona para representar dos versiones.\nORDEN FINAL DE LAS INSTRUCCIONES:\n'+prompt);
+    const standardPrompt = 'REGLA UNIVERSAL NO NEGOCIABLE: Usa la primera imagen como referencia única de identidad para conservar los rostros originales de todas las personas: ojos, nariz, boca, barba, lentes, tono de piel y rasgos distintivos. No inventes, intercambies, dupliques ni fusiones identidades. Mantén la cantidad de personas. Las fotos adicionales son únicamente referencias de vestuario, empaque y diseño, nunca fuentes de rostro.\nINSTRUCCIONES DE COMPOSICIÓN: El PROMPT PRINCIPAL DEL EVENTO define el universo visual, marca, escenario y estilo global. La VARIANTE SELECCIONADA especifica requisitos obligatorios de silueta, cuerpo, vestuario, personaje y pose dentro de ese universo; aplícalos en el resultado, incluso si la fotografía original tenía otra vestimenta o silueta. Ejemplo: una variante femenina requiere cuerpo, traje y silueta femeninos, pero CONSERVA el rostro original de la persona, sin feminizarlo artificialmente. Un prompt secundario nunca puede anular la identidad facial. No dupliques a una persona para representar dos versiones.\nORDEN FINAL DE LAS INSTRUCCIONES:\n'+prompt;
+    const guestPortraitPrompt = [
+      'Usa la primera fotografía como referencia de identidad y vestuario para los invitados. Conserva a todos los invitados, sus rostros reconocibles, su ropa original con colores, prendas, estampados y accesorios intactos. Colócalos al centro y en primer plano.',
+      'Sigue la ambientación, el encuadre, la iluminación y la apariencia de los personajes secundarios de la referencia visual y de la variante. Coloca a los personajes secundarios indicados a izquierda y derecha de los invitados, ligeramente detrás, visibles y sin taparlos. Conserva la cantidad de invitados del original; los personajes secundarios son adicionales.',
+      'Aplica cualquier cambio de vestuario descrito en la variante solo a los personajes secundarios. Ante una instrucción contradictoria, conserva la ropa original de los invitados.',
+      prompt
+    ].join('\n\n');
+    form.set('prompt', preserveGuestOutfits === true ? guestPortraitPrompt : standardPrompt);
     form.set('size', '1024x1536');
     form.set('quality', 'medium');
 

@@ -127,7 +127,7 @@ body{background:#06131c}
     <button id="voiceBtn" class="big" type="button" onclick="toggleVoice()">🎙 Hablar con Luxi</button>
     <div class="orb" id="orb" aria-hidden="true"></div>
     <p id="status" role="status">Soy Luxi. ¡Hablemos y creemos un recuerdo increíble!</p>
-    <p id="eventIndicator" class="small"></p>
+    <p id="eventIndicator" class="small"></p><p id="eventSaveNotice" role="status"></p>
   </div>
 </main>
 <section class="panel" id="photoPanel" data-stage="camera"><div class="inner"><header class="photo-head"><span class="lux-brand"><i aria-hidden="true">◇</i> IDELUX</span><button class="settings" onclick="closeCamera()">Inicio</button></header><h2 id="photoTitle">Toma tu foto</h2><div class="viewer"><video id="video" autoplay muted playsinline style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></video><canvas id="cameraPreview" width="768" height="1024" style="width:100%;max-height:56dvh;object-fit:contain;border-radius:16px;background:#102b36"></canvas><img id="preview" class="hidden" alt="Fotografía original"><img id="result" class="hidden" alt="Resultado generado por IA"><div class="count" id="countdown" aria-live="assertive">3</div></div><div id="photoStatus" class="status" role="status"><p>Prepara tu mejor sonrisa</p></div><input id="photoPrompt" type="hidden"><div class="tabs hidden" id="photoTabs"><button onclick="showImage('original')">Original</button><button class="primary" id="finalTab" onclick="showImage('final')">Resultado IA</button></div><div id="aiChoices" class="hidden"><p>Elige cómo quieres transformar tu foto:</p><div id="aiChoiceButtons" class="actions"></div></div><div class="actions" id="photoActions"><button class="primary" id="takeBtn" onclick="countdownCapture()">Tomar foto</button><button id="editBtn" class="primary" onclick="generateImage()" disabled>✨ Crear con IA</button><button id="saveBtn" onclick="saveImage()" disabled>↓ Guardar foto</button></div><div id="sharePanel" class="hidden"><div class="actions"><button id="qrBtn" onclick="makeQR()">▦ Obtener QR</button><button id="printBtn" onclick="printPhoto()">🖨 Imprimir foto</button></div><div id="qrOutput" class="hidden"><img id="qrImage" alt="QR para descargar tu fotografía"><p id="qrStatus"></p><a id="photoLink" target="_blank" rel="noopener" style="color:#65f6dc">Abrir fotografía</a></div></div><details id="cameraTools"><summary>Ajustes de cámara</summary><label for="cameraList">Cámara</label><select id="cameraList" onchange="restartCamera()"><option value="">Cámara predeterminada</option></select><label for="cameraRotation">Rotación de cámara</label><select id="cameraRotation" onchange="setCameraRotation(this.value)"><option value="0">0° — Normal</option><option value="90">90° — Derecha</option><option value="180">180° — Invertida</option><option value="270">270° — Izquierda</option></select><p class="small">Gira la imagen en vivo y también la foto capturada. La elección queda guardada en este PC.</p><div class="actions"><button onclick="detectCameras()">🔎 Detectar cámaras USB</button><button onclick="restartCamera()">↻ Reconectar cámara</button></div></details></div></section><div id="printZone"><img id="printImage" alt="Foto para imprimir"></div>
@@ -142,7 +142,7 @@ body{background:#06131c}
   <p id="originalFolderStatus" class="small"></p>
   <p id="aiFolderStatus" class="small"></p>
   <p id="localSaveStatus" class="small" role="status"></p>
-</div><label><input id="enableProjection" type="checkbox" style="display:inline;width:auto"> Activar proyección de fotografías en otra pantalla</label><p class="small">Desactivada por defecto. Al generar cada foto con IA, se enviará a la pantalla del evento. El enlace de proyección permite ver todas las fotos publicadas en ese canal.</p><div id="projectionSettings"><button type="button" onclick="openProjection()">📺 Abrir pantalla de proyección</button><button type="button" onclick="copyProjection()">Copiar enlace</button><p class="small" id="projectionStatus">Enlace exclusivo de este evento</p></div><label for="cameraRotationSetting">Rotación de cámara (solo este PC)</label><select id="cameraRotationSetting" onchange="setCameraRotation(this.value)"><option value="0">0° — Normal</option><option value="90">90° — Derecha</option><option value="180">180° — Invertida</option><option value="270">270° — Izquierda</option></select><label for="printOrientation">Formato de impresión DNP RX1 (10 × 15 cm)</label><select id="printOrientation"><option value="portrait">Vertical — 10 × 15 cm</option><option value="landscape">Horizontal — 15 × 10 cm</option></select><label for="printerName">Impresora preferida (referencia)</label><input id="printerName" placeholder="DNP RX1"><p class="small">Selecciona la DNP en el diálogo de impresión. En las preferencias del controlador, usa papel 6×4 y Border: Disable (Sin bordes). Selecciona la orientación del evento y márgenes Ninguno.</p><label><input id="enableQr" type="checkbox" style="display:inline;width:auto"> Habilitar entrega por QR</label><label><input id="enablePrint" type="checkbox" style="display:inline;width:auto"> Habilitar impresión</label><label><input id="enableFrame" type="checkbox" style="display:inline;width:auto"> Activar marco fotográfico</label><div id="frameSettings"><label for="frameFile">Marco PNG transparente (10 × 15, vertical u horizontal)</label><input type="file" id="frameFile" accept="image/png"><button type="button" onclick="clearPhotoFrame()">Eliminar marco</button><div id="framePreview" style="margin:10px 0;max-width:130px"></div><p class="small">El PNG se superpone sobre el resultado, sin usar IA para modificar el rostro. Se aplica a la imagen entregada, QR e impresión.</p></div><label for="manualPrompt">Prompt opcional sin audio</label><textarea id="manualPrompt" placeholder="Describe la transformación que se aplicará por defecto cuando no se use voz"></textarea><label for="refFiles">Imágenes de referencia del evento (máximo 3)</label><input id="refFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple><div id="refGallery" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"></div><button type="button" onclick="clearRefs()">Eliminar referencias</button><p class="small">Referencias opcionales. Se guardan en este navegador y se usan como guía visual para editar las fotografías.</p><label><input type="checkbox" id="enableSubprompts" style="display:inline;width:auto"> Activar subprompts / opciones IA adicionales</label><p class="small">Si se desactiva, el visitante solo verá «Crear con IA» y se utilizará el prompt principal del evento.</p><div id="subpromptSettings"><label for="aiOptionCount">Cantidad de botones de transformación IA</label><select id="aiOptionCount"><option value="1">1 opción</option><option value="2">2 opciones</option><option value="3">3 opciones</option></select><div id="aiOptionSettings"></div></div><label><input id="enableAudio" type="checkbox" style="display:inline;width:auto"> Activar audio y conversación con Luxi</label><p class="small">Desactivado: modo fotográfico de marca, sin micrófono ni voz. Los estilos se eligen después de tomar la fotografía.</p><label for="robotStyle">Estilo de voz</label><select id="robotStyle"><option value="robot">Robótica / futurista</option><option value="natural">Natural</option></select><p class="small">La voz Realtime puede variar; el modo robótico se refuerza con instrucciones de interpretación. La cuenta regresiva usa síntesis del navegador.</p><div class="actions"><button class="primary" onclick="saveProfile()">Guardar evento</button><button onclick="newProfile()">+ Nuevo evento</button><button onclick="document.getElementById('settingsPanel').classList.remove('active')">Volver</button><button onclick="refreshDevices()">Actualizar cámaras</button></div></div></section>
+</div><label><input id="enableProjection" type="checkbox" style="display:inline;width:auto"> Activar proyección de fotografías en otra pantalla</label><p class="small">Desactivada por defecto. Al generar cada foto con IA, se enviará a la pantalla del evento. El enlace de proyección permite ver todas las fotos publicadas en ese canal.</p><div id="projectionSettings"><button type="button" onclick="openProjection()">📺 Abrir pantalla de proyección</button><button type="button" onclick="copyProjection()">Copiar enlace</button><p class="small" id="projectionStatus">Enlace exclusivo de este evento</p></div><label for="cameraRotationSetting">Rotación de cámara (solo este PC)</label><select id="cameraRotationSetting" onchange="setCameraRotation(this.value)"><option value="0">0° — Normal</option><option value="90">90° — Derecha</option><option value="180">180° — Invertida</option><option value="270">270° — Izquierda</option></select><label for="printOrientation">Formato de impresión DNP RX1 (10 × 15 cm)</label><select id="printOrientation"><option value="portrait">Vertical — 10 × 15 cm</option><option value="landscape">Horizontal — 15 × 10 cm</option></select><label for="printerName">Impresora preferida (referencia)</label><input id="printerName" placeholder="DNP RX1"><p class="small">Selecciona la DNP en el diálogo de impresión. En las preferencias del controlador, usa papel 6×4 y Border: Disable (Sin bordes). Selecciona la orientación del evento y márgenes Ninguno.</p><label><input id="enableQr" type="checkbox" style="display:inline;width:auto"> Habilitar entrega por QR</label><label><input id="enablePrint" type="checkbox" style="display:inline;width:auto"> Habilitar impresión</label><label><input id="enableFrame" type="checkbox" style="display:inline;width:auto"> Activar marco fotográfico</label><div id="frameSettings"><label for="frameFile">Marco PNG transparente (10 × 15, vertical u horizontal)</label><input type="file" id="frameFile" accept="image/png"><button type="button" onclick="clearPhotoFrame()">Eliminar marco</button><div id="framePreview" style="margin:10px 0;max-width:130px"></div><p class="small">El PNG se superpone sobre el resultado, sin usar IA para modificar el rostro. Se aplica a la imagen entregada, QR e impresión.</p></div><label for="manualPrompt">Prompt opcional sin audio</label><textarea id="manualPrompt" placeholder="Describe la transformación que se aplicará por defecto cuando no se use voz"></textarea><label for="refFiles">Imágenes de referencia del evento (máximo 3)</label><input id="refFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple><div id="refGallery" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"></div><button type="button" onclick="clearRefs()">Eliminar referencias</button><p class="small">Referencias opcionales. Se guardan en este navegador y se usan como guía visual para editar las fotografías.</p><label><input type="checkbox" id="enableSubprompts" style="display:inline;width:auto"> Activar subprompts / opciones IA adicionales</label><p class="small">Si se desactiva, el visitante solo verá «Crear con IA» y se utilizará el prompt principal del evento.</p><div id="subpromptSettings"><label for="aiOptionCount">Cantidad de botones de transformación IA</label><select id="aiOptionCount"><option value="1">1 opción</option><option value="2">2 opciones</option><option value="3">3 opciones</option></select><div id="aiOptionSettings"></div></div><label><input id="enableAudio" type="checkbox" style="display:inline;width:auto"> Activar audio y conversación con Luxi</label><p class="small">Desactivado: modo fotográfico de marca, sin micrófono ni voz. Los estilos se eligen después de tomar la fotografía.</p><label for="robotStyle">Estilo de voz</label><select id="robotStyle"><option value="robot">Robótica / futurista</option><option value="natural">Natural</option></select><p class="small">La voz Realtime puede variar; el modo robótico se refuerza con instrucciones de interpretación. La cuenta regresiva usa síntesis del navegador.</p><p id="saveEventStatus" role="status"></p><div class="actions"><button id="saveEventBtn" class="primary" onclick="saveProfile()">Guardar evento</button><button onclick="newProfile()">+ Nuevo evento</button><button onclick="document.getElementById('settingsPanel').classList.remove('active')">Volver</button><button onclick="refreshDevices()">Actualizar cámaras</button></div></div></section>
 <script>
 const $=id=>document.getElementById(id);const base={name:'IDELUX Showroom',brand:'IDELUX',theme:'IDELUX es una empresa y tienda de tecnología innovadora para eventos. Presenta experiencias con pantallas LED, fotografía con IA, robots y tecnología de vanguardia. Invita a crear recuerdos digitales futuristas.',greeting:'¡Hola! Soy Luxi de IDELUX. ¿Te gustaría crear un recuerdo tecnológico increíble?',basePrompt:'Fotografía premium inspirada en tecnología para eventos, detalles futuristas turquesa, excelente iluminación, conservar el rostro y las personas.',robotStyle:'robot',enableAudio:true,enableProjection:false,projectionChannel:'',eventLogo:'',welcomeTheme:'elegant',welcomeTitle:'Tu momento. Tu foto.',welcomeSubtitle:'Llévate un recuerdo especial',printerName:'DNP RX1',printOrientation:'portrait',enableQr:true,enablePrint:true,enableFrame:false,frameData:'',manualPrompt:'',references:[],enableSubprompts:true,aiOptionCount:3,aiOptions:[{icon:'⚡',label:'Superhéroe',prompt:'Convierte la fotografía en una figura de acción de superhéroe dentro de un empaque premium.'},{icon:'🤖',label:'Futurista',prompt:'Transforma la foto con tecnología futurista, luces neón y estética cinematográfica.'},{icon:'✨',label:'Revista',prompt:'Crea una fotografía editorial premium tipo revista de moda.'}]};
 function readPreference(key){
@@ -281,7 +281,7 @@ function missingEventNames(){
 }
 function updateSyncUI(){
  const names=missingEventNames();
- const pending=Object.keys(readSavedProfiles('ideluxPendingProfiles'));
+ const pending=Object.keys(readPendingProfiles());
  $('syncStatus').textContent='✓ Servidor disponible · '+remoteEventNames.size+' eventos remotos · '+Object.keys(profiles).length+' visibles en este PC'+(pending.length?' · '+pending.length+' cambios locales pendientes':'');
  $('missingEventsList').textContent=names.length?'Eventos que aún no están en el servidor: '+names.join(', '):'Todos los eventos de este PC aparecen en el servidor.';
  $('uploadMissingEventsBtn').disabled=!names.length&&!pending.length;
@@ -289,9 +289,10 @@ function updateSyncUI(){
 async function syncEvents(){
  try{
   const remote=await fetchRemoteEvents();
+  if($('saveEventBtn').disabled)return;
   remoteEventNames=new Set(Object.keys(remote));
   const local=readSavedProfiles('ideluxEvents');
-  const pending=readSavedProfiles('ideluxPendingProfiles');
+  const pending=readPendingProfiles();
   const merged={...local,...remote,...pending};
   // Nunca borrar los eventos locales; mantener explícitamente las ediciones pendientes.
   profiles=merged;
@@ -300,7 +301,7 @@ async function syncEvents(){
   if(current){config=profiles[current];localStorage.setItem('ideluxCurrent',current)}
   localStorage.setItem('ideluxEvents',JSON.stringify(profiles));
   refreshProfileSelector();
-  if($('settingsPanel').classList.contains('active')&&config)fields(config);
+  // Preserve edits already open in the settings form.
   renderHomeButtons();updateSyncUI();
  }catch(e){$('syncStatus').textContent='Error de sincronización: '+e.message}
 }
@@ -310,7 +311,7 @@ async function uploadMissingEvents(){
  const button=$('uploadMissingEventsBtn');button.disabled=true;
  try{
   const remote=await fetchRemoteEvents();remoteEventNames=new Set(Object.keys(remote));
-  const pending=readSavedProfiles('ideluxPendingProfiles');
+  const pending=readPendingProfiles();
   const names=[...new Set([...missingEventNames(),...Object.keys(pending)])];
   if(!names.length){updateSyncUI();return}
   let completed=0;const failures=[];
@@ -440,7 +441,102 @@ function refreshProfileSelector(){let sel=$('profile');sel.innerHTML='';Object.k
 let pendingEventLogo='';function renderEventLogoPreview(src){pendingEventLogo=src||'';const area=$('logoPreview');area.innerHTML='';if(src){const im=document.createElement('img');im.src=src;area.appendChild(im)}}function clearEventLogo(){renderEventLogoPreview('')}function fields(v){$('eventName').value=v.name;$('brand').value=v.brand;$('theme').value=v.theme;$('greeting').value=v.greeting;$('basePrompt').value=v.basePrompt;$('robotStyle').value=v.robotStyle||'robot';$('enableAudio').checked=v.enableAudio!==false;$('enableProjection').checked=v.enableProjection===true;$('projectionSettings').classList.toggle('hidden',v.enableProjection!==true);renderEventLogoPreview(v.eventLogo||'');$('welcomeTheme').value=v.welcomeTheme||'elegant';$('welcomeTitle').value=v.welcomeTitle||'Tu momento. Tu foto.';$('welcomeSubtitle').value=v.welcomeSubtitle||'Llévate un recuerdo especial';$('enableSubprompts').checked=v.enableSubprompts!==false;$('subpromptSettings').classList.toggle('hidden',v.enableSubprompts===false);$('aiOptionCount').value=String(v.aiOptionCount||3);renderOptionSettings(v);$('printerName').value=v.printerName||'DNP RX1';$('printOrientation').value=v.printOrientation||'portrait';$('enableQr').checked=v.enableQr!==false;$('enablePrint').checked=v.enablePrint!==false;$('enableFrame').checked=v.enableFrame===true;$('frameSettings').classList.toggle('hidden',v.enableFrame!==true);renderFramePreview(v.frameData||'');$('cameraRotationSetting').value=String(cameraRotation);$('manualPrompt').value=v.manualPrompt||'';renderRefs(v.references||[])}
 function openSettings(){refreshProfileSelector();fields(config);$('settingsPanel').classList.add('active')}
 function loadProfile(){current=$('profile').value;config=profiles[current];fields(config);localStorage.setItem('ideluxCurrent',current);renderHomeButtons()}
-async function saveProfile(){if($('aiOptionSettings').querySelector('input[type=file]:disabled')){alert('Espera a que termine de cargar la imagen antes de guardar.');return}const obj={name:$('eventName').value.trim()||'Nuevo evento',brand:$('brand').value.trim(),theme:$('theme').value.trim(),greeting:$('greeting').value.trim(),basePrompt:$('basePrompt').value.trim(),robotStyle:$('robotStyle').value,enableAudio:$('enableAudio').checked,enableProjection:$('enableProjection').checked,projectionChannel:($('enableProjection').checked?ensureProjectionChannel():config.projectionChannel||''),eventLogo:pendingEventLogo,welcomeTheme:$('welcomeTheme').value,welcomeTitle:$('welcomeTitle').value.trim(),welcomeSubtitle:$('welcomeSubtitle').value.trim(),enableSubprompts:$('enableSubprompts').checked,aiOptionCount:Number($('aiOptionCount').value),aiOptions:configuredOptions(),printerName:$('printerName').value.trim(),printOrientation:$('printOrientation').value,enableQr:$('enableQr').checked,enablePrint:$('enablePrint').checked,enableFrame:$('enableFrame').checked,frameData:pendingFrame,manualPrompt:$('manualPrompt').value.trim(),references:pendingRefs};if(current!==obj.name)delete profiles[current];current=obj.name;config=obj;profiles[current]=obj;localStorage.setItem('ideluxEvents',JSON.stringify(profiles));localStorage.setItem('ideluxCurrent',current);const unsynced=readSavedProfiles('ideluxPendingProfiles');unsynced[current]=obj;localStorage.setItem('ideluxPendingProfiles',JSON.stringify(unsynced));refreshProfileSelector();renderHomeButtons();$('settingsPanel').classList.remove('active');try{const pin=$('adminPin').value;const response=await fetch('/api/events',{method:'PUT',headers:{'Content-Type':'application/json','x-admin-pin':pin},body:JSON.stringify({name:current,event:obj})});const d=await response.json();if(!response.ok)throw Error(d.error||'No se pudo guardar');const remain=readSavedProfiles('ideluxPendingProfiles');delete remain[current];localStorage.setItem('ideluxPendingProfiles',JSON.stringify(remain));remoteEventNames.add(current);updateSyncUI();$('status').textContent='✓ Evento «'+current+'» sincronizado correctamente. Ya puedes abrirlo en otro PC.';$('syncStatus').textContent='✓ '+current+' guardado en el servidor. Los otros equipos pueden pulsar Traer eventos del servidor.';return}catch(e){$('status').textContent='Guardado solo en este PC. Sin sincronización: '+e.message;$('syncStatus').textContent='Atención: '+e.message}}
+function readPendingProfiles(){
+ const pending=readSavedProfiles('ideluxPendingProfiles');
+ const local=readSavedProfiles('ideluxEvents');
+ for(const [name,event] of Object.entries(pending)){
+  if(event.localProfile===true){
+   if(local[name])pending[name]=local[name];
+   else delete pending[name];
+  }
+ }
+ return pending;
+}
+function savePendingProfiles(pending){
+ localStorage.setItem('ideluxPendingProfiles',JSON.stringify(pending));
+}
+async function saveProfile(){
+ const button=$('saveEventBtn');
+ const status=$('saveEventStatus');
+ if(button.disabled)return;
+ if($('aiOptionSettings').querySelector('input[type=file]:disabled')){
+  status.textContent='Espera a que termine de cargar la imagen.';
+  return;
+ }
+ button.disabled=true;
+ button.textContent='Guardando…';
+ status.textContent='Guardando la configuración del evento…';
+ try{
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const obj={name:$('eventName').value.trim()||'Nuevo evento',brand:$('brand').value.trim(),theme:$('theme').value.trim(),greeting:$('greeting').value.trim(),basePrompt:$('basePrompt').value.trim(),robotStyle:$('robotStyle').value,enableAudio:$('enableAudio').checked,enableProjection:$('enableProjection').checked,projectionChannel:($('enableProjection').checked?ensureProjectionChannel():config.projectionChannel||''),eventLogo:pendingEventLogo,welcomeTheme:$('welcomeTheme').value,welcomeTitle:$('welcomeTitle').value.trim(),welcomeSubtitle:$('welcomeSubtitle').value.trim(),enableSubprompts:$('enableSubprompts').checked,aiOptionCount:Number($('aiOptionCount').value),aiOptions:configuredOptions(),printerName:$('printerName').value.trim(),printOrientation:$('printOrientation').value,enableQr:$('enableQr').checked,enablePrint:$('enablePrint').checked,enableFrame:$('enableFrame').checked,frameData:pendingFrame,manualPrompt:$('manualPrompt').value.trim(),references:pendingRefs};
+  const name=obj.name;
+  const pin=$('adminPin').value.trim();
+  const updated={...profiles,[name]:obj};
+  if(current!==name)delete updated[current];
+
+  let localError;
+  let savedLocally=false;
+  let synced=false;
+  let syncError;
+  try{
+   localStorage.setItem('ideluxEvents',JSON.stringify(updated));
+   savedLocally=true;
+  }catch(error){localError=error}
+
+  if(pin){
+   try{
+    const response=await fetch('/api/events',{
+     method:'PUT',headers:{'Content-Type':'application/json','x-admin-pin':pin},
+     body:JSON.stringify({name,event:obj}),signal:AbortSignal.timeout(12000)
+    });
+    const data=await response.json();
+    if(!response.ok)throw Error(data.error||'El servidor no pudo guardar el evento.');
+    synced=true;
+   }catch(error){
+    syncError=error.name==='TimeoutError'?'El servidor tardó demasiado en responder.':error.message;
+   }
+  }
+
+  if(!savedLocally&&!synced){
+   const reason=localError?.name==='QuotaExceededError'
+    ?'El almacenamiento del navegador está lleno. Reduce el tamaño de los logos, marcos o referencias, o ingresa el PIN para guardar en el servidor.'
+    :'Este navegador no pudo guardar el evento. Ingresa el PIN para guardar en el servidor.';
+   status.textContent=reason+(syncError?' '+syncError:'');
+   return;
+  }
+
+  const pending=readPendingProfiles();
+  if(synced){
+   delete pending[name];
+   remoteEventNames.add(name);
+  }else{
+   pending[name]={localProfile:true};
+  }
+  try{
+   localStorage.setItem('ideluxCurrent',name);
+   savePendingProfiles(pending);
+  }catch(error){
+   if(!synced)syncError=(syncError?syncError+' ':'')+'No se pudo registrar el cambio para sincronizarlo después.';
+  }
+
+  current=name;
+  config=obj;
+  profiles=updated;
+  refreshProfileSelector();
+  renderHomeButtons();
+  $('settingsPanel').classList.remove('active');
+  const notice=synced
+   ?'✓ Evento «'+name+'» guardado y sincronizado.'
+   :'✓ Evento «'+name+'» guardado en este PC.'+(syncError?' Sin sincronizar: '+syncError:'');
+  $('eventSaveNotice').textContent=notice;
+  status.textContent=notice;
+ }catch(error){
+  status.textContent='No se pudo guardar el evento: '+error.message;
+ }finally{
+  button.disabled=false;
+  button.textContent='Guardar evento';
+ }
+}
 function newProfile(){config={...base,name:'Nuevo evento',brand:'',theme:'',greeting:'',basePrompt:'',projectionChannel:''};fields(config);current='';$('profile').value=''}
 function eventContext(){return [config.brand,config.theme,config.greeting].filter(Boolean).join(' / ')}
 function send(e){if(channel?.readyState==='open')channel.send(JSON.stringify(e))}

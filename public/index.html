@@ -131,6 +131,34 @@ body{background:#06131c}
 .event-save-bar #saveEventStatus{margin:4px 0;text-align:left}
 .event-save-bar #saveEventStatus:empty{display:none}
 .event-save-bar .actions{margin:0}
+/* Full-HD portrait kiosk. Scale touch controls and keep the photo above the actions. */
+@media(min-width:650px) and (max-aspect-ratio:3/4){
+ .lux-home.shell{width:100%;max-width:none;padding:clamp(24px,3.8svh,76px) 4vw;gap:clamp(20px,3.3svh,64px)}
+ .lux-home .lux-home-bar{width:100%;font-size:clamp(16px,2vw,24px)}
+ .lux-home .settings,.photo-head .settings{min-height:64px;padding:14px 25px;font-size:20px}
+ .lux-home.photoOnly .brandWelcome,.lux-home .brandWelcome{padding:0;gap:12px}
+ .lux-home .lux-home-logo{width:min(92vw,980px);max-width:none;max-height:42svh;margin:0}
+ .lux-home .lux-home-wordmark{width:min(55vw,590px);max-width:none;margin:0}
+ .lux-home .lux-home-tagline,.lux-home #brandSubtitle{font-size:clamp(22px,3vw,34px)}
+ .lux-home #brandTitle{font-size:clamp(54px,8vw,96px)}
+ .lux-home .lux-home-actions{width:min(88vw,980px)}
+ .lux-home #homeOptions button{min-height:clamp(82px,7svh,136px);font-size:clamp(28px,4.3vw,48px)}
+ .lux-home #voiceBtn{min-height:64px;font-size:clamp(20px,2.5vw,30px)}
+ .lux-home #status,.lux-home #eventIndicator{font-size:clamp(17px,2vw,23px)}
+ #photoPanel{padding:clamp(20px,2.7svh,54px) 3vw}
+ #photoPanel .inner{width:100%;max-width:none}
+ #photoPanel .photo-head .lux-brand{font-size:clamp(22px,3vw,36px)}
+ #photoPanel #photoTitle{margin:clamp(14px,1.5svh,28px) 0;font-size:clamp(42px,6vw,76px)}
+ #photoPanel .viewer{height:min(65svh,132vw);max-height:none;aspect-ratio:auto;border-radius:24px}
+ #photoPanel[data-stage="style"] .viewer,#photoPanel[data-stage="ready"] .viewer{height:min(56svh,120vw)}
+ #photoPanel .status,#photoPanel #aiChoices>p{font-size:clamp(19px,2.5vw,28px)}
+ #photoPanel .actions,#photoPanel .tabs{gap:clamp(10px,1.4vw,16px);margin:12px 0}
+ #photoPanel .actions button,#photoPanel .tabs button{min-height:clamp(64px,4.8svh,94px);font-size:clamp(20px,2.6vw,30px)}
+ #photoPanel[data-stage="camera"] #takeBtn{min-height:clamp(80px,6.2svh,120px);font-size:clamp(28px,4vw,46px)}
+ #photoPanel #aiChoiceButtons{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+ #photoPanel #cameraTools{font-size:20px}
+ #settingsPanel>.inner{max-width:960px}
+}
 @media(max-height:850px){
  #photoPanel[data-stage="style"] .viewer,#photoPanel[data-stage="ready"] .viewer{max-height:40svh}
  .lux-home .lux-home-logo{max-height:27svh}
@@ -702,10 +730,11 @@ function photoReferences(optionReference){
  const eventReferences=config.references||[];
  return optionReference?[optionReference,...eventReferences.slice(0,2)]:eventReferences;
 }
-function photoEditError(error){
+function photoEditError(error,optionLabel=''){
  const message=error.message||'Ocurrió un error al procesar la imagen.';
  if(/rejected by the safety system|content_policy_violation|moderation_blocked/i.test(message)){
-  return 'La IA rechazó esta transformación. Tu foto original sigue disponible. Elige otro estilo o pulsa Guardar foto.';
+  return (optionLabel?'La IA rechazó «'+optionLabel+'».':'La IA rechazó esta transformación.')+
+   ' Tu foto original sigue disponible. Elige otro estilo o pulsa Guardar foto.';
  }
  const reason=error.name==='TimeoutError'?'El servidor tardó demasiado en responder.':message;
  return 'No se pudo generar la foto con IA. '+reason+' Puedes guardar la foto original o volver a intentar.';
@@ -730,7 +759,7 @@ const preserveGuestOutfits=config.name==='Fiestas 80'&&optionLabel.trim().toLowe
 const referenceGuidance=preserveGuestOutfits&&optionReference
  ?' La referencia de esta variante manda en el escenario, la luz, la composición y el diseño de los personajes laterales. La fotografía original manda en la identidad y la ropa de los invitados del centro.'
  :optionReference?' La primera imagen de referencia después de la foto original corresponde al subprompt elegido. Úsala como guía principal para el vestuario, la composición y el estilo de esa variante.':'';
-const response=await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(95000),body:JSON.stringify({image:original,prompt:prompt+referenceGuidance,references:photoReferences(optionReference),preserveGuestOutfits})});const data=await response.json();if(!response.ok)throw Error(data.error||'La generación no se pudo completar');if(!data.image?.startsWith('data:image/'))throw Error('El servidor no devolvió una imagen');await new Promise((resolve,reject)=>{const check=new Image();check.onload=resolve;check.onerror=()=>reject(Error('La foto generada no pudo cargarse'));check.src=data.image});generated=data.image;finalPhoto=await withFrame(generated);void writeLocalPhoto(finalPhoto,'IA');$('result').src=finalPhoto;$('finalTab').disabled=false;showImage('final');setPhotoStage('ready');setPhotoStatus('Puedes guardar o compartir tu foto antes de continuar.');updateShare();void postProjection();speak('¡Tu foto está lista!');$('photoPanel').scrollTop=0;scheduleNextPhoto();}catch(e){setPhotoStage('style');setPhotoStatus(photoEditError(e));$('photoStatus').scrollIntoView({block:'nearest'})}finally{busy=false;$('editBtn').disabled=false;Array.from($('aiChoiceButtons').children).forEach(b=>b.disabled=false)}}
+const response=await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(95000),body:JSON.stringify({image:original,prompt:prompt+referenceGuidance,references:photoReferences(optionReference),preserveGuestOutfits})});const data=await response.json();if(!response.ok)throw Error(data.error||'La generación no se pudo completar');if(!data.image?.startsWith('data:image/'))throw Error('El servidor no devolvió una imagen');await new Promise((resolve,reject)=>{const check=new Image();check.onload=resolve;check.onerror=()=>reject(Error('La foto generada no pudo cargarse'));check.src=data.image});generated=data.image;finalPhoto=await withFrame(generated);void writeLocalPhoto(finalPhoto,'IA');$('result').src=finalPhoto;$('finalTab').disabled=false;showImage('final');setPhotoStage('ready');setPhotoStatus('Puedes guardar o compartir tu foto antes de continuar.');updateShare();void postProjection();speak('¡Tu foto está lista!');$('photoPanel').scrollTop=0;scheduleNextPhoto();}catch(e){setPhotoStage('style');setPhotoStatus(photoEditError(e,optionLabel));$('photoStatus').scrollIntoView({block:'nearest'})}finally{busy=false;$('editBtn').disabled=false;Array.from($('aiChoiceButtons').children).forEach(b=>b.disabled=false)}}
 async function makeQR(){if(!config.enableQr)return;const photo=finalPhoto||generated||original;if(!photo)return;clearResultTimer();const btn=$('qrBtn');btn.disabled=true;$('qrOutput').classList.remove('hidden');$('qrImage').classList.add('hidden');$('photoLink').classList.add('hidden');$('qrStatus').textContent='Preparando un enlace seguro de descarga…';try{const r=await fetch('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:photo})});const d=await r.json();if(!r.ok)throw Error(d.error||'No fue posible publicar la foto');if(photo!==(finalPhoto||generated||original))return;const url=d.url;$('qrImage').src='https://api.qrserver.com/v1/create-qr-code/?size=300x300&data='+encodeURIComponent(url);$('qrImage').classList.remove('hidden');$('photoLink').href=url;$('photoLink').classList.remove('hidden');$('qrStatus').textContent='Escanea el QR con tu celular para abrir la foto.'}catch(e){if(photo===(finalPhoto||generated||original))$('qrStatus').textContent='QR no disponible: '+e.message}finally{btn.disabled=false;if(photo===(finalPhoto||generated||original))scheduleNextPhoto()}}
 async function withFrame(photo){if(!config.enableFrame||!config.frameData)return photo;const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});const [baseImage,frameImage]=await Promise.all([load(photo),load(config.frameData)]);const landscape=config.printOrientation==='landscape';const w=landscape?1800:1200,h=landscape?1200:1800;const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const scale=Math.max(w/baseImage.width,h/baseImage.height);const sw=w/scale,sh=h/scale;ctx.drawImage(baseImage,(baseImage.width-sw)/2,(baseImage.height-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(frameImage,0,0,w,h);return c.toDataURL('image/jpeg',.94)}
 let printInProgress=false;

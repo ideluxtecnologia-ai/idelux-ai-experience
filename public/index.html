@@ -777,7 +777,7 @@ async function makeQR(){if(!config.enableQr)return;const photo=finalPhoto||gener
 async function withFrame(photo){if(!config.enableFrame||!config.frameData)return photo;const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});const [baseImage,frameImage]=await Promise.all([load(photo),load(config.frameData)]);const landscape=config.printOrientation==='landscape';const w=landscape?1800:1200,h=landscape?1200:1800;const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const scale=Math.max(w/baseImage.width,h/baseImage.height);const sw=w/scale,sh=h/scale;ctx.drawImage(baseImage,(baseImage.width-sw)/2,(baseImage.height-sh)/2,sw,sh,0,0,w,h);ctx.drawImage(frameImage,0,0,w,h);return c.toDataURL('image/jpeg',.94)}
 let printInProgress=false;
 async function printPhoto(){
- const photo=generated||original;
+ const photo=finalPhoto||generated||original;
  if(!photo||printInProgress)return;
 
  clearResultTimer();
